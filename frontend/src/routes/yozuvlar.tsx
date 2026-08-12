@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Play, Clock, HardDrive } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { recordings } from "@/lib/devices";
+import { fetchRecordings, type Recording } from "@/lib/devices";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/yozuvlar")({
@@ -30,7 +30,27 @@ const tags = ["hammasi", "harakat", "ovoz", "jadval"] as const;
 
 function RecordingsPage() {
   const [tag, setTag] = useState<(typeof tags)[number]>("hammasi");
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchRecordings()
+      .then(setRecordings)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
   const list = recordings.filter((r) => tag === "hammasi" || r.tag === tag);
+
+  if (loading) {
+    return (
+      <AppShell title="Yozuvlar" subtitle="Yuklanmoqda...">
+        <div className="flex items-center justify-center py-20">
+          <div className="text-muted-foreground">Ma'lumotlar yuklanmoqda...</div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell

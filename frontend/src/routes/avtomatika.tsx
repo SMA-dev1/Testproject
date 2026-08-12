@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Zap, ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { automations } from "@/lib/devices";
+import { fetchAutomations, type Automation } from "@/lib/devices";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/avtomatika")({
@@ -27,9 +27,29 @@ export const Route = createFileRoute("/avtomatika")({
 });
 
 function AutomationPage() {
-  const [state, setState] = useState(() =>
-    Object.fromEntries(automations.map((a) => [a.id, a.active])),
-  );
+  const [automations, setAutomations] = useState<Automation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetchAutomations()
+      .then((data) => {
+        setAutomations(data);
+        setState(Object.fromEntries(data.map((a) => [a.id, a.active])));
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <AppShell title="Avtomatika" subtitle="Yuklanmoqda...">
+        <div className="flex items-center justify-center py-20">
+          <div className="text-muted-foreground">Ma'lumotlar yuklanmoqda...</div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title="Avtomatika" subtitle="AI o'zi bajaradigan stsenariylar">

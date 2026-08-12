@@ -1,8 +1,9 @@
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Thermometer, Droplets, Camera } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TiltCard } from "@/components/Spotlight";
-import { devices, rooms } from "@/lib/devices";
+import { fetchDevices, fetchRooms, type Device, type Room } from "@/lib/devices";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/xonalar")({
@@ -33,6 +34,30 @@ const statusStyle = {
 };
 
 function RoomsPage() {
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([fetchDevices(), fetchRooms()])
+      .then(([devicesData, roomsData]) => {
+        setDevices(devicesData);
+        setRooms(roomsData);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <AppShell title="Xonalar" subtitle="Yuklanmoqda...">
+        <div className="flex items-center justify-center py-20">
+          <div className="text-muted-foreground">Ma'lumotlar yuklanmoqda...</div>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title="Xonalar" subtitle="Uydagi har bir zona va unga ulangan qurilmalar">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Radar, Wifi, Video, CircleAlert } from "lucide-react";
 import { DeviceCard } from "@/components/DeviceCard";
@@ -6,7 +6,7 @@ import { CameraStatusCard } from "@/components/CameraStatusCard";
 
 import { AppShell } from "@/components/AppShell";
 import { AiAssistant } from "@/components/AiAssistant";
-import { devices, events, kindLabels } from "@/lib/devices";
+import { fetchDevices, fetchEvents, kindLabels, type Device, type Event } from "@/lib/devices";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -32,9 +32,25 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [selectedId, setSelectedId] = useState<string | null>("cam-01");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "camera" | "other">("all");
   const [scanning, setScanning] = useState(false);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([fetchDevices(), fetchEvents()])
+      .then(([devicesData, eventsData]) => {
+        setDevices(devicesData);
+        setEvents(eventsData);
+        if (devicesData.length > 0 && !selectedId) {
+          setSelectedId(devicesData[0].id);
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
   const selected = devices.find((d) => d.id === selectedId) ?? undefined;
 
@@ -43,11 +59,21 @@ function Index() {
       devices.filter((d) =>
         filter === "all" ? true : filter === "camera" ? d.kind === "camera" : d.kind !== "camera",
       ),
-    [filter],
+    [filter, devices],
   );
 
   const online = devices.filter((d) => d.online).length;
   const recording = devices.filter((d) => d.recording).length;
+
+  if (loading) {
+    return (
+      <AppShell title="Boshqaruv markazi" subtitle="Yuklanmoqda...">
+        <div className="flex items-center justify-center py-20">
+          <div className="text-muted-foreground">Ma'lumotlar yuklanmoqda...</div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell
